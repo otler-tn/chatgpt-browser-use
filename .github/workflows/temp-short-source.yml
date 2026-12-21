@@ -9,7 +9,7 @@ permissions:
 env:
   URL: 'https://www.youtube.com/watch?v=6QRjI9NiX8E'
   VIDEO_ID: '6QRjI9NiX8E'
-  MODE: 'media'
+  MODE: 'captions'
   HEIGHT: '720' # mandatory exact native height
   EXCERPT_START: ''
   EXCERPT_DURATION: ''
