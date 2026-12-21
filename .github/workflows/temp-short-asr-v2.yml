@@ -14,7 +14,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: short-native-source
-          run-id: 49172082314
+          run-id: 50929119115
           github-token: ${{ github.token }}
           path: input
       - name: Install audit dependencies
@@ -24,7 +24,7 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
           python3 -m pip install --user faster-whisper numpy
-      - name: Audit gaps and selected clip
+      - name: Transcribe full source
         shell: bash
         run: |
           set -euo pipefail
@@ -32,7 +32,7 @@ jobs:
           import json, subprocess, numpy as np
           from faster_whisper import WhisperModel
           model=WhisperModel('turbo',device='cpu',compute_type='int8',cpu_threads=4)
-          assert json.load(open('input/source.info.json'))['id']=='RkLP_MTqhxY'
+          assert json.load(open('input/source.info.json'))['id']=='6QRjI9NiX8E'
           duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1','input/source.mp4']))
           ranges=[(a,min(a+300,duration)) for a in range(0,int(duration)+1,300) if a<duration]
           out=[]
@@ -43,7 +43,7 @@ jobs:
               rows=[]
               for s in seg:
                   rows.append(dict(start=a+s.start,end=a+s.end,text=s.text,avg_logprob=s.avg_logprob,words=[dict(start=a+w.start,end=a+w.end,word=w.word,probability=w.probability) for w in s.words or []]))
-                  print(a+s.start,a+s.end,s.text,flush=True)
+                  print(a+s.start,a+s.end,flush=True)
               out.append(dict(source_start=a,source_end=b,segments=rows))
               with open('full_asr.json','w',encoding='utf-8') as f: json.dump(out,f,ensure_ascii=False,indent=2)
           assert len(out)==len(ranges) and out[0]['segments']
@@ -51,6 +51,8 @@ jobs:
       - uses: actions/upload-artifact@v4
         with:
           name: short-full-source-asr
-          path: full_asr.json
+          path: |
+            full_asr.json
+            input/source_probe.json
           if-no-files-found: error
           retention-days: 1
