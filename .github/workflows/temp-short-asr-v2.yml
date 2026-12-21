@@ -1,4 +1,4 @@
-name: Full source Short speech audit
+name: Focused portfolio speech audit
 on:
   push:
     branches: [master]
@@ -24,17 +24,17 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
           python3 -m pip install --user faster-whisper numpy
-      - name: Transcribe full source
+      - name: Check portfolio passage
         shell: bash
         run: |
           set -euo pipefail
           python3 - <<'PY'
           import json, subprocess, numpy as np
           from faster_whisper import WhisperModel
-          model=WhisperModel('turbo',device='cpu',compute_type='int8',cpu_threads=4)
+          model=WhisperModel('large-v3',device='cpu',compute_type='int8',cpu_threads=4)
           assert json.load(open('input/source.info.json'))['id']=='6QRjI9NiX8E'
           duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1','input/source.mp4']))
-          ranges=[(a,min(a+300,duration)) for a in range(0,int(duration)+1,300) if a<duration]
+          ranges=[(408,432)]
           out=[]
           for a,b in ranges:
               data=subprocess.check_output(['ffmpeg','-v','error','-ss',str(a),'-i','input/source.mp4','-t',str(b-a),'-vn','-ac','1','-ar','16000','-f','f32le','-'])
@@ -45,14 +45,14 @@ jobs:
                   rows.append(dict(start=a+s.start,end=a+s.end,text=s.text,avg_logprob=s.avg_logprob,words=[dict(start=a+w.start,end=a+w.end,word=w.word,probability=w.probability) for w in s.words or []]))
                   print(a+s.start,a+s.end,flush=True)
               out.append(dict(source_start=a,source_end=b,segments=rows))
-              with open('full_asr.json','w',encoding='utf-8') as f: json.dump(out,f,ensure_ascii=False,indent=2)
+              with open('focused.json','w',encoding='utf-8') as f: json.dump(out,f,ensure_ascii=False,indent=2)
           assert len(out)==len(ranges) and out[0]['segments']
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: short-full-source-asr
+          name: short-focused-asr
           path: |
-            full_asr.json
+            focused.json
             input/source_probe.json
           if-no-files-found: error
           retention-days: 1
