@@ -7,8 +7,8 @@ on:
 permissions:
   contents: read
 env:
-  URL: 'https://www.youtube.com/watch?v=6QRjI9NiX8E'
-  VIDEO_ID: '6QRjI9NiX8E'
+  URL: 'https://www.youtube.com/watch?v=QxUatgdMWF0'
+  VIDEO_ID: 'QxUatgdMWF0'
   MODE: 'captions'
   HEIGHT: '720' # mandatory exact native height
   EXCERPT_START: ''
