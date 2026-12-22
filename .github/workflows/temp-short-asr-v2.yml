@@ -1,4 +1,4 @@
-name: Focused portfolio speech audit
+name: Focused Takhayaal speech audit
 on:
   push:
     branches: [master]
@@ -14,7 +14,7 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           name: short-native-source
-          run-id: 50929119115
+          run-id: 50933046488
           github-token: ${{ github.token }}
           path: input
       - name: Install audit dependencies
@@ -24,7 +24,28 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y ffmpeg
           python3 -m pip install --user faster-whisper numpy
-      - name: Check portfolio passage
+      - name: Extract verified passages with handles
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import json, subprocess as sp
+          i=json.load(open('input/source.info.json'))
+          p=json.load(open('input/source_probe.json'))
+          v=next(s for s in p['streams'] if s['codec_type']=='video')
+          assert i['id']=='QxUatgdMWF0' and i['height']==v['height']==720
+          for k,a,b in [('necklace',1524,1604),('software',4586,4652),('stock',3833,3931)]:
+              sp.run(['ffmpeg','-v','error','-ss',str(a),'-i','input/source.mp4','-t',str(b-a),'-map','0:v:0','-map','0:a:0','-c:v','libx264','-preset','veryfast','-crf','15','-c:a','pcm_s16le',k+'.mkv'],check=True)
+              sp.run(['ffmpeg','-v','error','-xerror','-i',k+'.mkv','-f','null','-'],check=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: passages
+          path: |
+            *.mkv
+            input/source_probe.json
+          retention-days: 1
+      - name: Check Takhayaal passage
         shell: bash
         run: |
           set -euo pipefail
@@ -32,9 +53,9 @@ jobs:
           import json, subprocess, numpy as np
           from faster_whisper import WhisperModel
           model=WhisperModel('large-v3',device='cpu',compute_type='int8',cpu_threads=4)
-          assert json.load(open('input/source.info.json'))['id']=='6QRjI9NiX8E'
+          assert json.load(open('input/source.info.json'))['id']=='QxUatgdMWF0'
           duration=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','default=nw=1:nk=1','input/source.mp4']))
-          ranges=[(408,432)]
+          ranges=[(1524,1604),(4586,4652),(3833,3931)]
           out=[]
           for a,b in ranges:
               data=subprocess.check_output(['ffmpeg','-v','error','-ss',str(a),'-i','input/source.mp4','-t',str(b-a),'-vn','-ac','1','-ar','16000','-f','f32le','-'])
