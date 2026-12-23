@@ -1,4 +1,4 @@
-name: Check five Arabic excerpts
+name: Acquire Gxs1ZQqydak at 720p
 on:
   push:
     branches: [master]
@@ -10,19 +10,41 @@ jobs:
   audit:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/download-artifact@v4
+      - name: Start WARP
+        run: |
+          set -euxo pipefail
+          docker network create warp-net || true
+          docker run -d --name warp --network warp-net -p 127.0.0.1:1080:1080 --cap-add NET_ADMIN --sysctl net.ipv6.conf.all.disable_ipv6=0 --sysctl net.ipv4.conf.all.src_valid_mark=1 caomingjun/warp
+          for i in {1..20}; do
+            RESULT=$(curl -s --max-time 4 --socks5-hostname 127.0.0.1:1080 https://cloudflare.com/cdn-cgi/trace || true)
+            printf '%s\n' "$RESULT" | grep -E '^warp=' | tee diagnostics/warp_status.txt || true
+            if printf '%s\n' "$RESULT" | grep -qE '^warp=(on|plus)$'; then exit 0; fi
+            sleep 2
+          done
+          exit 1
+      - name: Install tools and record versions
+        run: |
+          set -euo pipefail
+          sudo apt-get update -qq && sudo apt-get install -y ffmpeg
+          python3 -m pip install --user -U --pre 'yt-dlp[default]'
+          curl -fsSL https://deno.land/install.sh | sh
+          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
+      - run: |
+          mkdir -p media
+          python3 -m yt_dlp --proxy socks5://127.0.0.1:1080 --remote-components ejs:github --js-runtimes deno --extractor-args youtube:player_client=web_embedded --no-playlist --no-progress --match-filter 'availability=public' --print 'before_dl:%(id)s %(title)s %(channel)s %(duration)s' --no-simulate -f 'bv*[height=720]+ba/b[height=720]' --merge-output-format mkv --write-auto-subs --sub-langs ar-orig --sub-format vtt --ignore-errors -o 'media/Gxs1ZQqydak.%(ext)s' 'https://www.youtube.com/watch?v=Gxs1ZQqydak'
+          ls -lh media
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transcript
+          path: media/*.vtt
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
         with:
           name: native720
-          run-id: 51272234956
-          github-token: ${{ github.token }}
-      - run: |
-          pip install faster-whisper imageio-ffmpeg
-          python - <<'PY'
-          import subprocess, imageio_ffmpeg,json,numpy as np
-          from faster_whisper import WhisperModel
-          m=WhisperModel("turbo",device="cpu",compute_type="int8",cpu_threads=4)
-          for a,d in [(3782,139),(4056,40),(2170,103),(4645,116),(5374,78)]:
-              x=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-ss',str(a),'-i','bHPRhJjWGjA.mp4','-t',str(d),'-ar','16000','-ac','1','-f','f32le','-'])
-              s,_=m.transcribe(np.frombuffer(x,dtype=np.float32),language="ar",word_timestamps=True)
-              print('WORDS',json.dumps([[round(a+w.start,2),w.word] for r in s for w in r.words],ensure_ascii=False))
-          PY
+          path: |
+            media/*.mp4
+            media/*.mkv
+            media/*.webm
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
