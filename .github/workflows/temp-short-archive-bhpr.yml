@@ -1,0 +1,15 @@
+name: Check authorized episode archive
+on:
+  push:
+    branches: [master]
+    paths: ['.github/workflows/temp-short-archive-bhpr.yml']
+permissions: {}
+jobs:
+  archive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Check exact episode in AYTA
+        run: |
+          curl --max-time 45 -sS -w 'HTTP %{http_code}\n' -o page.html 'https://archive.ventilaar.net/watch?v=bHPRhJjWGjA'
+          grep -Ei 'title>|<source|not found|not archived|does not exist|no video|<h[1-5]|\.mp4' page.html | cut -c1-180 | head -15
