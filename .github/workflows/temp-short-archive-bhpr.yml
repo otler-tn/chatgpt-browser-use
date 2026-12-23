@@ -11,5 +11,9 @@ jobs:
     steps:
       - name: Check exact episode in AYTA
         run: |
-          curl --max-time 45 -sS -w 'HTTP %{http_code}\n' -o page.html 'https://archive.ventilaar.net/watch?v=bHPRhJjWGjA'
+          curl -D headers --max-time 45 -sS -w 'HTTP %{http_code}\n' -o page.html 'https://archive.ventilaar.net/watch?v=bHPRhJjWGjA'
+          grep -i '^location:' headers
+          if grep -Eiq '^location: (https://archive.ventilaar.net/|/[^/])' headers; then
+            curl --max-time 30 -sS -L --max-redirs 2 -o page.html -w 'HTTP %{http_code} %{url_effective}\\n' 'https://archive.ventilaar.net/watch?v=bHPRhJjWGjA'
+          fi
           grep -Ei 'title>|<source|not found|not archived|does not exist|no video|<h[1-5]|\.mp4' page.html | cut -c1-180 | head -15
