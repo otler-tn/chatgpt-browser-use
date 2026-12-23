@@ -1,46 +1,28 @@
-name: Retrieve public YouTube video
+name: Check two Arabic excerpts
 on:
   push:
     branches: [master]
-    paths:
-      - '.github/workflows/temp-supercar-download.yml'
+    paths: ['.github/workflows/temp-supercar-download.yml']
 permissions:
   contents: read
+  actions: read
 jobs:
-  reference:
+  audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 12
     steps:
-      - name: Start WARP
-        run: |
-          docker run -d --name warp -p 127.0.0.1:1080:1080 --cap-add NET_ADMIN --sysctl net.ipv6.conf.all.disable_ipv6=0 --sysctl net.ipv4.conf.all.src_valid_mark=1 caomingjun/warp
-          for i in {1..30}; do
-            curl -s --max-time 4 --socks5-hostname 127.0.0.1:1080 https://cloudflare.com/cdn-cgi/trace | grep -qE 'warp=(on|plus)' && exit 0
-            sleep 2
-          done
-          exit 1
-      - name: Install tools
-        run: |
-          python3 -m pip install --user -U --pre 'yt-dlp[default]'
-          curl -fsSL https://deno.land/install.sh | sh
-          echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
-      - name: Retrieve exact reference
-        run: |
-          mkdir -p output
-          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
-          python3 -m yt_dlp --proxy 'socks5://127.0.0.1:1080' --remote-components ejs:github --js-runtimes deno --extractor-args 'youtube:player_client=web_embedded' --no-playlist -N 8 --no-progress --match-filter 'availability=public' -f 'bv*[height=720]+ba/b[height=720]' --merge-output-format mkv --write-auto-subs --sub-langs ar-orig --sub-format vtt --ignore-errors -o 'output/bHPRhJjWGjA.%(ext)s' 'https://www.youtube.com/watch?v=bHPRhJjWGjA'
-          ls -lh output
-      - uses: actions/upload-artifact@v4
-        with:
-          name: transcript
-          path: output/*.vtt
-          retention-days: 1
-      - uses: actions/upload-artifact@v4
+      - uses: actions/download-artifact@v4
         with:
           name: native720
-          path: |
-            output/*.mkv
-            output/*.mp4
-          compression-level: 0
-          if-no-files-found: error
-          retention-days: 1
+          run-id: 51272234956
+          github-token: ${{ github.token }}
+      - run: |
+          pip install faster-whisper imageio-ffmpeg
+          python - <<'PY'
+          import subprocess, imageio_ffmpeg,json,numpy as np
+          from faster_whisper import WhisperModel
+          m=WhisperModel("turbo",device="cpu",compute_type="int8",cpu_threads=4)
+          for a,d in [(4057,37),(5587,26)]:
+              x=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-ss',str(a),'-i','bHPRhJjWGjA.mp4','-t',str(d),'-ar','16000','-ac','1','-f','f32le','-'])
+              s,_=m.transcribe(np.frombuffer(x,dtype=np.float32),language="ar",word_timestamps=True)
+              print('WORDS',json.dumps([[round(a+w.start,2),w.word] for r in s for w in r.words],ensure_ascii=False))
+          PY
