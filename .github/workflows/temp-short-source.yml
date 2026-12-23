@@ -9,7 +9,7 @@ permissions:
 env:
   URL: 'https://www.youtube.com/watch?v=bHPRhJjWGjA'
   VIDEO_ID: 'bHPRhJjWGjA'
-  MODE: 'captions'
+  MODE: 'media'
   HEIGHT: '720' # mandatory exact native height
   EXCERPT_START: ''
   EXCERPT_DURATION: ''
@@ -80,8 +80,8 @@ jobs:
               python3 -m yt_dlp "${args[@]}" --skip-download --write-subs --write-auto-subs --sub-langs 'ar-orig' --sub-format vtt -o "captions/$VIDEO_ID.%(ext)s" "$URL" 2>&1 | tee diagnostics/acquisition.log
               ;;
             media)
-              fmt="bv*[height=720]+ba/b[height=720]"
-              python3 -m yt_dlp "${args[@]}" --no-progress -f "$fmt" --write-info-json --merge-output-format mp4 --remux-video mp4 -o 'source.%(ext)s' "$URL" 2>&1 | tee diagnostics/acquisition.log
+              fmt="b[height=720][protocol^=m3u8]"
+              python3 -m yt_dlp "${args[@]}" --no-progress --abort-on-unavailable-fragments -N 4 --write-auto-subs --sub-langs ar-orig --sub-format vtt -f "$fmt" --write-info-json --merge-output-format mp4 --remux-video mp4 -o 'source.%(ext)s' "$URL" 2>&1 | tee diagnostics/acquisition.log
               ;;
           esac
       - name: Validate Arabic captions
@@ -128,7 +128,7 @@ jobs:
               assert float(os.environ['EXCERPT_START']) + float(os.environ['EXCERPT_DURATION']) <= duration
           print('Verified source dimensions:', video['width'], video['height'], 'duration:', duration)
           PY
-          cp source.info.json output/source.info.json
+          python3 -c "import json; i=json.load(open('source.info.json')); json.dump({k:i[k] for k in ['id','title','duration','height','width','format_id','fps']}, open('output/source.info.json','w'))"
           if [[ -n "$EXCERPT_START" ]]; then
             ffmpeg -hide_banner -loglevel error -ss "$EXCERPT_START" -i source.mp4 -t "$EXCERPT_DURATION" -map 0:v:0 -map 0:a:0 -c:v libx264 -preset fast -crf 12 -c:a pcm_s16le output/excerpt.mkv
             ffprobe -v error -show_streams -show_format -of json output/excerpt.mkv > output/excerpt_probe.json
