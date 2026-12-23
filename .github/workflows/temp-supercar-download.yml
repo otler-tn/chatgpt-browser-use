@@ -1,4 +1,4 @@
-name: Check two Arabic excerpts
+name: Check five Arabic excerpts
 on:
   push:
     branches: [master]
@@ -21,7 +21,7 @@ jobs:
           import subprocess, imageio_ffmpeg,json,numpy as np
           from faster_whisper import WhisperModel
           m=WhisperModel("turbo",device="cpu",compute_type="int8",cpu_threads=4)
-          for a,d in [(4057,37),(5587,26)]:
+          for a,d in [(3782,139),(4056,40),(2170,103),(4645,116),(5374,78)]:
               x=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-ss',str(a),'-i','bHPRhJjWGjA.mp4','-t',str(d),'-ar','16000','-ac','1','-f','f32le','-'])
               s,_=m.transcribe(np.frombuffer(x,dtype=np.float32),language="ar",word_timestamps=True)
               print('WORDS',json.dumps([[round(a+w.start,2),w.word] for r in s for w in r.words],ensure_ascii=False))
