@@ -9,11 +9,25 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - name: Check exact episode in AYTA
+      - name: Find the episode's published video and audio enclosures
         run: |
-          curl -D headers --max-time 45 -sS -w 'HTTP %{http_code}\n' -o page.html 'https://archive.ventilaar.net/watch?v=bHPRhJjWGjA'
-          grep -i '^location:' headers
-          if grep -Eiq '^location: (https://archive.ventilaar.net/|/[^/])' headers; then
-            curl --max-time 30 -sS -L --max-redirs 2 -o page.html -w 'HTTP %{http_code} %{url_effective}\\n' 'https://archive.ventilaar.net/watch?v=bHPRhJjWGjA'
-          fi
-          grep -Ei 'title>|<source|not found|not archived|does not exist|no video|<h[1-5]|\.mp4' page.html | cut -c1-180 | head -15
+          python3 - <<'PY'
+          import urllib.request as u,urllib.parse as p,json,xml.etree.ElementTree as E
+          url='https://media.podeo.co/rss/MjQ2NDY'
+          try:
+              item=json.load(u.urlopen('https://itunes.apple.com/lookup?id=1729572899',timeout=18))['results'][0]
+              print(item['collectionName'],item['feedUrl'])
+              if p.urlsplit(item['feedUrl']).hostname=='media.podeo.co':url=item['feedUrl']
+          except Exception as e: print(str(e)[:120])
+          root=E.fromstring(u.urlopen(url,timeout=30).read())
+          print(root.findtext('./channel/title'),len(root.findall('./channel/item')))
+          for item in root.findall('./channel/item'):
+              t=item.findtext('title') or ''
+              if not any(x in t for x in ('تضاعف دخلك','شغفك','قواعد الثراء')) and 'صلاح أبو المجد' not in (item.findtext('description') or ''):continue
+              print(t,item.findtext('pubDate'))
+              for el in item.iter():
+                  if el.tag.endswith('duration'): print(el.text)
+                  if 'url' in el.attrib or 'uri' in el.attrib:
+                      src=el.get('url') or el.get('uri')
+                      print(el.tag,el.get('type'),el.get('length'),p.urlsplit(src).hostname,p.urlsplit(src).path[-9:])
+          PY
