@@ -7,8 +7,8 @@ on:
 permissions:
   contents: read
 env:
-  URL: 'https://www.youtube.com/watch?v=QxUatgdMWF0'
-  VIDEO_ID: 'QxUatgdMWF0'
+  URL: 'https://www.youtube.com/watch?v=bHPRhJjWGjA'
+  VIDEO_ID: 'bHPRhJjWGjA'
   MODE: 'media'
   HEIGHT: '720' # mandatory exact native height
   EXCERPT_START: ''
@@ -169,3 +169,4 @@ jobs:
           path: diagnostics/*
           if-no-files-found: warn
           retention-days: 1
+
