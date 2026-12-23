@@ -27,13 +27,20 @@ jobs:
       - name: Retrieve exact reference
         run: |
           mkdir -p output
-          python3 -m yt_dlp --proxy 'socks5://127.0.0.1:1080' --remote-components ejs:github --js-runtimes deno --extractor-args 'youtube:player_client=web_embedded' --no-playlist -N 8 --no-progress --match-filter 'availability=public' -f '18/b[ext=mp4]' -o 'output/bHPRhJjWGjA.%(ext)s' 'https://www.youtube.com/watch?v=bHPRhJjWGjA'
-          test -s output/bHPRhJjWGjA.mp4
-          sha256sum output/bHPRhJjWGjA.mp4
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m yt_dlp --proxy 'socks5://127.0.0.1:1080' --remote-components ejs:github --js-runtimes deno --extractor-args 'youtube:player_client=web_embedded' --no-playlist -N 8 --no-progress --match-filter 'availability=public' -f 'bv*[height=720]+ba/b[height=720]' --merge-output-format mkv --write-auto-subs --sub-langs ar-orig --sub-format vtt --ignore-errors -o 'output/bHPRhJjWGjA.%(ext)s' 'https://www.youtube.com/watch?v=bHPRhJjWGjA'
+          ls -lh output
       - uses: actions/upload-artifact@v4
         with:
-          name: bHPRhJjWGjA-video
-          path: output/bHPRhJjWGjA.mp4
+          name: transcript
+          path: output/*.vtt
+          retention-days: 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: native720
+          path: |
+            output/*.mkv
+            output/*.mp4
           compression-level: 0
           if-no-files-found: error
           retention-days: 1
