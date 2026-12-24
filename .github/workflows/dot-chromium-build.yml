@@ -1,0 +1,44 @@
+name: Build official Chromium test artifact
+on:
+  push:
+    branches: [dot-chromium-build-20261224]
+    paths: ['.github/workflows/dot-chromium-build.yml']
+permissions:
+  contents: read
+jobs:
+  package:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install official Playwright Chromium
+        shell: bash
+        run: |
+          set -euo pipefail
+          python -m pip install 'playwright==1.66.1'
+          export PLAYWRIGHT_BROWSERS_PATH="$RUNNER_TEMP/pw-browsers"
+          python -m playwright install chromium --no-shell
+          python - <<'PY'
+          from playwright.sync_api import sync_playwright
+          with sync_playwright() as p:
+              browser = p.chromium.launch(headless=True, executable_path=p.chromium.executable_path)
+              page = browser.new_page()
+              page.set_content("<title>Chromium artifact smoke test</title><h1>test</h1>")
+              assert page.title() == "Chromium artifact smoke test"
+              print("Verified:", browser.version)
+              browser.close()
+          PY
+          mkdir -p "$RUNNER_TEMP/chromium-artifact"
+          tar -C "$PLAYWRIGHT_BROWSERS_PATH" -czf "$RUNNER_TEMP/chromium-artifact/chromium-linux-x64.tar.gz" .
+          cd "$RUNNER_TEMP/chromium-artifact"
+          sha256sum chromium-linux-x64.tar.gz > SHA256SUMS
+      - name: Upload official browser package
+        uses: actions/upload-artifact@v4
+        with:
+          name: chromium-linux-x64-playwright-1.66.1
+          path: ${{ runner.temp }}/chromium-artifact/
+          if-no-files-found: error
+          retention-days: 1
+          compression-level: 0
