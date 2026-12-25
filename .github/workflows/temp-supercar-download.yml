@@ -20,9 +20,9 @@ jobs:
           python - <<'PY'
           import subprocess, imageio_ffmpeg,json,numpy as np
           from faster_whisper import WhisperModel
-          m=WhisperModel("turbo",device="cpu",compute_type="int8",cpu_threads=4)
-          for a,d in [(0,107),(105,99),(150,53),(203,64)]:
+          m=WhisperModel("large-v3",device="cpu",compute_type="int8",cpu_threads=4)
+          for a,d,lang in [(159,20,"en"),(161,40,"ar"),(167,12,"en"),(174,26,"en")]:
               x=subprocess.check_output([imageio_ffmpeg.get_ffmpeg_exe(),'-loglevel','error','-ss',str(a),'-i','x6vVYshWDBo.mp4','-t',str(d),'-ar','16000','-ac','1','-f','f32le','-'])
-              s,_=m.transcribe(np.frombuffer(x,dtype=np.float32),language="ar",word_timestamps=True,condition_on_previous_text=False)
+              s,_=m.transcribe(np.frombuffer(x,dtype=np.float32),language=lang,word_timestamps=True,condition_on_previous_text=False)
               print('WORDS',json.dumps([[round(a+w.start,2),w.word] for r in s for w in r.words],ensure_ascii=False))
           PY
