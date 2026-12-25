@@ -1,4 +1,4 @@
-name: Acquire R71rigWe61U at 720p
+name: Acquire x6vVYshWDBo at 720p
 on:
   push:
     branches: [master]
@@ -31,7 +31,7 @@ jobs:
           echo "$HOME/.deno/bin" >> "$GITHUB_PATH"
       - run: |
           mkdir -p media
-          python3 -m yt_dlp --proxy socks5://127.0.0.1:1080 --remote-components ejs:github --js-runtimes deno --extractor-args youtube:player_client=web_embedded --no-playlist --no-progress --match-filter 'availability=public' --print 'before_dl:%(id)s %(title)s %(channel)s %(duration)s' --no-simulate -f 'bv*[height=720]+ba/b[height=720]' --merge-output-format mkv --write-auto-subs --sub-langs ar-orig --sub-format vtt --ignore-errors -o 'media/R71rigWe61U.%(ext)s' 'https://www.youtube.com/watch?v=R71rigWe61U'
+          python3 -m yt_dlp --proxy socks5://127.0.0.1:1080 --remote-components ejs:github --js-runtimes deno --extractor-args youtube:player_client=web_embedded --no-playlist --no-progress --match-filter 'availability=public' --print 'before_dl:%(id)s %(title)s %(channel)s %(duration)s' --no-simulate -f 'bv*[height=720]+ba/b[height=720]' --merge-output-format mkv --write-auto-subs --sub-langs ar-orig --sub-format vtt --ignore-errors -o 'media/x6vVYshWDBo.%(ext)s' 'https://www.youtube.com/watch?v=x6vVYshWDBo'
           ls -lh media
       - uses: actions/upload-artifact@v4
         with:
